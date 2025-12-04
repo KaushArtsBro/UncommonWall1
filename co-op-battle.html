@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Co-Op Hashira Battle — Full Forms</title>
+<style>
+body { font-family:'Montserrat',sans-serif; background:linear-gradient(#0b0b0d,#111114); color:#fff; margin:0; padding:0; text-align:center; overflow:hidden; }
+h1 { margin-top:20px; }
+.battlefield { display:flex; justify-content:space-around; align-items:flex-end; margin-top:30px; height:50vh; position:relative; }
+.character { width:150px; height:150px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:bold; font-size:1rem; position:relative; transition:transform 0.3s; }
+.player1 { background:linear-gradient(145deg,#5a5aff,#aaaaff); }
+.player2 { background:linear-gradient(145deg,#55ffaa,#aaffaa); }
+.health-bar { position:absolute; top:-20px; left:0; width:100%; height:12px; background:#333; border-radius:6px; }
+.health-fill { height:100%; background:#0f0; border-radius:6px; transition:width 0.3s; }
+.controls { margin-top:20px; }
+button { padding:10px 15px; margin:3px; font-size:0.9rem; border:none; border-radius:6px; cursor:pointer; font-weight:bold; background:#555; color:#fff; transition:0.3s; }
+button:hover { background:#777; }
+.attack-effect { position:absolute; width:20px; height:20px; border-radius:50%; background:yellow; pointer-events:none; animation:spark 0.5s forwards; }
+@keyframes spark { 0%{transform:scale(1); opacity:1;} 100%{transform:scale(3); opacity:0;} }
+#log { margin-top:15px; max-height:200px; overflow-y:auto; background:#111; padding:10px; text-align:left; border-radius:8px; font-size:0.85rem; }
+</style>
+</head>
+<body>
+
+<h1>Co-Op Battle: Ink Hashira vs Thunder-Steel Hashira</h1>
+
+<div class="battlefield">
+  <div class="character player1" id="player1">
+    Ink Hashira
+    <div class="health-bar"><div class="health-fill" id="player1-health"></div></div>
+  </div>
+  <div class="character player2" id="player2">
+    Thunder-Steel Hashira
+    <div class="health-bar"><div class="health-fill" id="player2-health"></div></div>
+  </div>
+</div>
+
+<div class="controls" id="controls"></div>
+<div id="log"></div>
+
+<script>
+// Health & Turn
+let player1HP = 100;
+let player2HP = 100;
+let turn = 'player1';
+let gameOver = false;
+
+// Ink Hashira Forms
+const player1Forms = [
+  {name:"Ichi no Kata — Haten Geki", dmg:8},
+  {name:"Ni no Kata — Sōgeki Renda", dmg:7},
+  {name:"San no Kata — Kageko", dmg:6},
+  {name:"Shi no Kata — Kokumyaku", dmg:9},
+  {name:"Go no Kata — Kun’en Geki", dmg:8},
+  {name:"Roku no Kata — Danretsu Geki", dmg:10},
+  {name:"Shichi no Kata — Bokumaku", dmg:7},
+  {name:"Hachi no Kata — Enka", dmg:6},
+  {name:"Kyū no Kata — Sōshoku", dmg:9},
+  {name:"Jū no Kata — Kagesai", dmg:8},
+  {name:"Jūichi no Kata — Tansen", dmg:10},
+  {name:"Jūni no Kata — Kokuyōha", dmg:12},
+  {name:"Bonus Form — Ink Cyclone", dmg:11},
+  {name:"Forbidden: Mugen Shin’en", dmg:25, forbidden:true}
+];
+
+// Thunder-Steel Hashira Forms
+const player2Forms = [
+  {name:"EMP Strike", dmg:8},
+  {name:"Magnetic Slash", dmg:7},
+  {name:"Metallic Barrage", dmg:6},
+  {name:"Voltage Spike", dmg:9},
+  {name:"Thunder Smash", dmg:8},
+  {name:"Steel Tornado", dmg:10},
+  {name:"Electric Fang", dmg:7},
+  {name:"Shock Wave", dmg:6},
+  {name:"Quantum Blitz", dmg:9},
+  {name:"Gear Cyclone", dmg:8},
+  {name:"Forbidden: Raissen Kōgeki", dmg:25, forbidden:true}
+];
+
+function updateHealth() {
+  document.getElementById('player1-health').style.width = player1HP + '%';
+  document.getElementById('player2-health').style.width = player2HP + '%';
+}
+
+function createEffect(target) {
+  const eff = document.createElement('div');
+  eff.className = 'attack-effect';
+  const rect = target.getBoundingClientRect();
+  eff.style.left = rect.left + rect.width/2 -10 + 'px';
+  eff.style.top = rect.top + rect.height/2 -10 + 'px';
+  document.body.appendChild(eff);
+  setTimeout(()=>eff.remove(),500);
+}
+
+function logMessage(msg){
+  const log = document.getElementById('log');
+  const p = document.createElement('div');
+  p.textContent = msg;
+  log.appendChild(p);
+  log.scrollTop = log.scrollHeight;
+}
+
+function playerAttack(player, formName) {
+  if(gameOver) return;
+
+  let attackerForms = player==='player1' ? player1Forms : player2Forms;
+  let defenderHP = player==='player1' ? player2HP : player1HP;
+  let form = attackerForms.find(f=>f.name===formName);
+
+  if(form.forbidden && defenderHP>30){
+    logMessage(player + " cannot use forbidden form yet!");
+    return;
+  }
+
+  defenderHP -= form.dmg;
+  if(defenderHP<0) defenderHP=0;
+  createEffect(document.getElementById(player==='player1' ? 'player2':'player1'));
+  logMessage(player + " used " + form.name + " (-" + form.dmg + " HP)");
+
+  if(player==='player1') player2HP = defenderHP;
+  else player1HP = defenderHP;
+
+  updateHealth();
+  checkEnd();
+
+  turn = turn==='player1' ? 'player2' : 'player1';
+  renderControls();
+}
+
+function checkEnd() {
+  if(player1HP<=0){
+    logMessage("Thunder-Steel Hashira wins!");
+    gameOver=true;
+  } else if(player2HP<=0){
+    logMessage("Ink Hashira wins!");
+    gameOver=true;
+  }
+}
+
+function renderControls() {
+  const controls = document.getElementById('controls');
+  controls.innerHTML='';
+  if(gameOver) return;
+
+  let attackerForms = turn==='player1' ? player1Forms : player2Forms;
+  attackerForms.forEach(f=>{
+    const btn=document.createElement('button');
+    btn.innerText=f.name;
+    btn.onclick=()=>playerAttack(turn,f.name);
+    controls.appendChild(btn);
+  });
+}
+
+updateHealth();
+renderControls();
+</script>
+
+</body>
+</html>

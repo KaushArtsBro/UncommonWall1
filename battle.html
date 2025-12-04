@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turn-Based Battle — Demon Slayer</title>
+<style>
+body { font-family:'Montserrat',sans-serif; background:linear-gradient(#0b0b0d,#111114); color:#fff; margin:0; padding:0; text-align:center; overflow:hidden; }
+h1 { margin-top:20px; }
+.battlefield { display:flex; justify-content:space-around; align-items:flex-end; margin-top:50px; height:60vh; position:relative; }
+.character { width:150px; height:150px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1rem; position:relative; transition:transform 0.3s; }
+.player { background:linear-gradient(145deg,#5a5aff,#aaaaff); }
+.enemy { background:linear-gradient(145deg,#ff5555,#ffaaaa); }
+.health-bar { position:absolute; top:-20px; left:0; width:100%; height:12px; background:#333; border-radius:6px; }
+.health-fill { height:100%; background:#0f0; border-radius:6px; transition:width 0.3s; }
+.controls { margin-top:30px; }
+button { padding:12px 20px; margin:5px; font-size:1rem; border:none; border-radius:8px; cursor:pointer; font-weight:bold; background:#555; color:#fff; transition:0.3s; }
+button:hover { background:#777; }
+.attack-effect { position:absolute; width:20px; height:20px; border-radius:50%; background:yellow; pointer-events:none; animation:spark 0.5s forwards; }
+@keyframes spark { 0%{transform:scale(1); opacity:1;} 100%{transform:scale(3); opacity:0;} }
+</style>
+</head>
+<body>
+
+<h1>Turn-Based Battle: Sumi Bashira vs Denkō Bashira</h1>
+
+<div class="battlefield">
+  <div class="character player" id="player">
+    Sumi<br>Bashira
+    <div class="health-bar"><div class="health-fill" id="player-health"></div></div>
+  </div>
+  <div class="character enemy" id="enemy">
+    Denkō<br>Bashira
+    <div class="health-bar"><div class="health-fill" id="enemy-health"></div></div>
+  </div>
+</div>
+
+<div class="controls" id="controls"></div>
+
+<script>
+let playerHP = 100;
+let enemyHP = 100;
+let turn = 1;
+let gameOver = false;
+
+// Player Forms
+const playerForms = [
+  {name:"Ichi no Kata — Haten Geki", dmg:8},
+  {name:"Ni no Kata — Sōgeki Renda", dmg:7},
+  {name:"San no Kata — Kageko", dmg:6},
+  {name:"Shi no Kata — Kokumyaku", dmg:9},
+  {name:"Go no Kata — Kun’en Geki", dmg:8},
+  {name:"Roku no Kata — Danretsu Geki", dmg:10},
+  {name:"Shichi no Kata — Bokumaku", dmg:7},
+  {name:"Hachi no Kata — Enka", dmg:6},
+  {name:"Kyū no Kata — Sōshoku", dmg:9},
+  {name:"Jū no Kata — Kagesai", dmg:8},
+  {name:"Jūichi no Kata — Tansen", dmg:10},
+  {name:"Jūni no Kata — Kokuyōha", dmg:12},
+  {name:"Bonus Form — Ink Cyclone", dmg:11},
+  {name:"Forbidden: Mugen Shin’en", dmg:25, forbidden:true}
+];
+
+// Enemy Forms
+const enemyForms = [
+  {name:"EMP Strike", dmg:8},
+  {name:"Magnetic Slash", dmg:7},
+  {name:"Metallic Barrage", dmg:6},
+  {name:"Voltage Spike", dmg:9},
+  {name:"Thunder Smash", dmg:8},
+  {name:"Steel Tornado", dmg:10},
+  {name:"Electric Fang", dmg:7},
+  {name:"Shock Wave", dmg:6},
+  {name:"Quantum Blitz", dmg:9},
+  {name:"Gear Cyclone", dmg:8},
+  {name:"Forbidden: Raissen Kōgeki", dmg:25, forbidden:true}
+];
+
+function updateHealth() {
+  document.getElementById('player-health').style.width = playerHP + '%';
+  document.getElementById('enemy-health').style.width = enemyHP + '%';
+}
+
+function createEffect(target) {
+  const eff = document.createElement('div');
+  eff.className = 'attack-effect';
+  const rect = target.getBoundingClientRect();
+  eff.style.left = rect.left + rect.width/2 -10 + 'px';
+  eff.style.top = rect.top + rect.height/2 -10 + 'px';
+  document.body.appendChild(eff);
+  setTimeout(()=>eff.remove(),500);
+}
+
+function enemyAttack() {
+  if(gameOver) return;
+  let available = enemyForms.filter(f => !f.forbidden || (f.forbidden && (enemyHP<=30 || turn>=5)));
+  let move = available[Math.floor(Math.random()*available.length)];
+  playerHP -= move.dmg;
+  if(playerHP<0) playerHP=0;
+  createEffect(document.getElementById('player'));
+  alert("Denkō Bashira used: " + move.name + " (-" + move.dmg + " HP)");
+  updateHealth();
+  checkEnd();
+  turn++;
+  renderControls();
+}
+
+function checkEnd() {
+  if(playerHP<=0){
+    alert("Denkō Bashira wins!");
+    gameOver=true;
+  } else if(enemyHP<=0){
+    alert("Sumi Bashira wins!");
+    gameOver=true;
+  }
+}
+
+function playerAttack(formName) {
+  if(gameOver) return;
+  let form = playerForms.find(f => f.name === formName);
+  if(form.forbidden && playerHP>30){
+    alert("Forbidden form cannot be used yet!");
+    return;
+  }
+  enemyHP -= form.dmg;
+  if(enemyHP<0) enemyHP=0;
+  createEffect(document.getElementById('enemy'));
+  alert("Sumi Bashira used: " + form.name + " (-" + form.dmg + " HP)");
+  updateHealth();
+  checkEnd();
+  if(!gameOver) setTimeout(enemyAttack,500);
+}
+
+function renderControls() {
+  const controls = document.getElementById('controls');
+  controls.innerHTML = '';
+  playerForms.forEach(f=>{
+    if(!f.forbidden || (f.forbidden && playerHP<=30)){
+      const btn = document.createElement('button');
+      btn.innerText = f.name;
+      btn.onclick = ()=>playerAttack(f.name);
+      controls.appendChild(btn);
+    }
+  });
+}
+
+// Init
+updateHealth();
+renderControls();
+</script>
+
+</body>
+</html>
